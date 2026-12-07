@@ -12,6 +12,8 @@ export interface ItemProp {
 	flex?: number,
 	getValue?: (item: any) => any
 	getShow?: (item: any) => string
+	getClassName?: (item: any, isSelected?:boolean, text?:string) => string
+	getStyle?: (item: any, isSelected?:boolean, text?:string) => React.CSSProperties
 	notOrderable?: boolean
 }
 
@@ -45,17 +47,17 @@ const VTable: FunctionComponent<Props> = ({
 	// HOOKs
 	const itemsSort: any[] = useMemo(() => {
 		if (!propOrder || typeOrder == ORDER_TYPE.NOTHING) {
-			return items.sort((i1, i2) => {
+			return items?.sort((i1, i2) => {
 				const v1 = getValueString(i1, propMain)
 				const v2 = getValueString(i2, propMain)
 				return v1?.localeCompare(v2) ?? 0
-			})
+			}) ?? []
 		}
-		return items.sort((i1, i2) => {
+		return items?.sort((i1, i2) => {
 			const v1 = propOrder.getValue(i1)
 			const v2 = propOrder.getValue(i2)
 			return typeOrder == ORDER_TYPE.ASC ? v1 - v2 : v2 - v1
-		})
+		}) ?? []
 	}, [items, propOrder, typeOrder])
 
 	// HANDLER
@@ -95,7 +97,7 @@ const VTable: FunctionComponent<Props> = ({
 
 					const clsSelected = selected ? `${cls.selected} jack-cmp-select` : ""
 					const clsRow = `jack-cmp-table-row ${cls.row} ${clsSelected} jack-hover-container`
-					const clsCellMain = `${cls.cell} ${cls.main}`
+					const clsCellMain = `${cls.cell} ${cls.main} ${propMain?.getClassName?.(item, selected, mainText) ?? ""}`
 
 					return <div
 						className={clsRow}
@@ -103,7 +105,10 @@ const VTable: FunctionComponent<Props> = ({
 					>
 
 						{!!propMain && (
-							<div className={clsCellMain}>
+							<div 
+								className={clsCellMain} 
+								style={propMain?.getStyle?.(item, selected, mainText)}
+							>
 								{mainText}
 								<CopyButton absolute value={mainText} />
 							</div>
@@ -112,8 +117,8 @@ const VTable: FunctionComponent<Props> = ({
 						<div className={cls.row2}>
 							{props.map((prop, index) => (
 								<div key={index}
-									style={{ flex: prop.flex ?? 1 }}
-									className={cls.cell}
+									style={{ flex: prop.flex ?? 1, ...prop.getStyle?.(item, selected, mainText) }}
+									className={`${cls.cell} ${prop.getClassName?.(item, selected, mainText) ?? ""}`}
 								>{getValueString(item, prop)}</div>
 							))}
 						</div>
